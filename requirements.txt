@@ -1,0 +1,10 @@
+PyQt6
+edge-tts
+pygame-ce
+pyttsx3
+sounddevice
+SpeechRecognition
+psutil
+pyautogui
+requests
+Pillow
