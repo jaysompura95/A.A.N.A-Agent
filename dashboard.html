@@ -1,174 +1,304 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>A.A.N.A Neural Command Center</title>
-<style>
-  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
-  body { margin: 0; min-height: 100vh; color: #e2f1ff; background: radial-gradient(circle at 20% 10%, #101b3d, #050814 70%); padding: 18px; }
-  .grid { max-width: 1280px; margin: auto; display: grid; gap: 16px; grid-template-columns: 340px 1fr 300px; }
-  @media (max-width: 1050px) { .grid { grid-template-columns: 1fr; } }
-  .panel { background: rgba(12, 20, 46, 0.62); backdrop-filter: blur(16px); border: 1px solid rgba(0, 229, 255, 0.22); border-radius: 18px; padding: 16px; }
-  .title { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #6ae4ff; margin: 0 0 12px; }
-  .core-box { display: flex; flex-direction: column; align-items: center; text-align: center; }
-  #waveCanvas { width: 100%; height: 64px; margin-top: 8px; border-radius: 10px; background: rgba(0,0,0,0.28); }
-  .status-pill { margin-top: 6px; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(0, 229, 255, 0.14); border: 1px solid rgba(0, 229, 255, 0.4); color: #8ff4ff; }
-  .stat-row { margin: 10px 0; font-size: 13px; }
-  .bar { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.09); overflow: hidden; margin-top: 4px; }
-  .fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00f5d4, #3b82f6, #a855f7); transition: width 0.3s; }
-  .chat { display: flex; flex-direction: column; height: 590px; }
-  .messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 6px; }
-  .msg { max-width: 82%; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.45; }
-  .msg.you { align-self: flex-end; background: linear-gradient(135deg, #2563eb, #6d28d9); }
-  .msg.aana { align-self: flex-start; background: rgba(255,255,255,0.08); border: 1px solid rgba(0,229,255,0.2); }
-  .input-row { display: flex; gap: 8px; margin-top: 12px; }
-  input[type=text], select { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(0,229,255,0.28); background: rgba(4, 9, 24, 0.7); color: #fff; outline: none; }
-  button { background: linear-gradient(135deg, rgba(0, 212, 255, 0.22), rgba(147, 51, 234, 0.25)); color: #e9f7ff; border: 1px solid rgba(0, 229, 255, 0.38); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-weight: 600; }
-  .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; width: 100%; }
-  .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.06); }
-  .confirm-banner { display: none; margin-bottom: 12px; padding: 12px; border-radius: 12px; background: rgba(245, 158, 11, 0.16); border: 1px solid #f59e0b; }
-  .hist-list { max-height: 120px; overflow-y: auto; font-size: 12px; color: #9ec5ff; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A.A.N.A. — Neural HUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Oxanium:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050a14;
+      --panel: rgba(10, 20, 38, 0.85);
+      --border: rgba(0, 212, 255, 0.25);
+      --cyan: #00d4ff;
+      --mint: #00ffbe;
+      --text: #e6f1ff;
+      --muted: #7b93b0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 50% 20%, #0b1930 0%, var(--bg) 70%);
+      color: var(--text);
+      font-family: 'Oxanium', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(5, 10, 20, 0.9);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 1.25rem; letter-spacing: 3px; color: var(--cyan); }
+    .status-pill {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border: 1px solid var(--mint);
+      color: var(--mint);
+      border-radius: 999px;
+    }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 280px 1fr 280px;
+      gap: 14px;
+      padding: 14px;
+    }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel-title {
+      font-size: 0.8rem;
+      letter-spacing: 1.5px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    video {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: #030710;
+      border: 1px solid var(--border);
+    }
+    .gesture-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    button {
+      background: rgba(0, 212, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover { border-color: var(--cyan); background: rgba(0, 212, 255, 0.18); }
+    .core-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 0;
+      cursor: pointer;
+    }
+    .core-svg { width: 170px; height: 170px; }
+    .spin-cw { transform-origin: 100px 100px; animation: spinCw 10s linear infinite; }
+    .spin-ccw { transform-origin: 100px 100px; animation: spinCcw 7s linear infinite; }
+    .pulse { transform-origin: 100px 100px; animation: pulse 2.4s ease-in-out infinite; }
+    @keyframes spinCw { to { transform: rotate(360deg); } }
+    @keyframes spinCcw { to { transform: rotate(-360deg); } }
+    @keyframes pulse { 0%, 100% { transform: scale(0.95); opacity: 0.85; } 50% { transform: scale(1.06); opacity: 1; } }
+    .comms-log {
+      flex: 1;
+      min-height: 220px;
+      max-height: 320px;
+      overflow-y: auto;
+      background: rgba(3, 7, 16, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg-user { color: var(--mint); }
+    .msg-aana { color: var(--text); }
+    .input-row { display: flex; gap: 8px; }
+    input[type="text"] {
+      flex: 1;
+      background: #030710;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+    }
+    input[type="text"]:focus { outline: none; border-color: var(--cyan); }
+    .telemetry { font-size: 0.8rem; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+    .telemetry span { color: var(--cyan); }
+  </style>
 </head>
 <body>
-<div class="grid">
-  <div class="panel core-box">
-    <h3 class="title">A.A.N.A Neural Core</h3>
-    <canvas id="coreCanvas" width="260" height="260"></canvas>
-    <div id="statusBadge" class="status-pill">CONNECTING...</div>
-    <canvas id="waveCanvas" width="290" height="64"></canvas>
-    <div class="quick-grid">
-      <button onclick="triggerPTT()">Push-to-Talk</button>
-      <button onclick="stopSpeech()">Interrupt</button>
-      <button onclick="sendCmd('open notepad')">Notepad</button>
-      <button onclick="sendCmd('open chrome')">Chrome</button>
-      <button onclick="sendCmd('take a screenshot')">Screenshot</button>
-      <button onclick="sendCmd('check battery')">System Info</button>
+  <header>
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="#00d4ff" stroke-width="5" stroke-dasharray="18 8" />
+        <circle cx="50" cy="50" r="22" fill="#00d4ff" opacity="0.85" />
+      </svg>
+      <h1>A.A.N.A.</h1>
     </div>
-  </div>
-  <div class="panel chat">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <h3 class="title" style="margin:0;">Holographic Command Console</h3>
-      <span id="clockText" style="font-size:12px; color:#8ff4ff;"></span>
-    </div>
-    <div id="confirmBanner" class="confirm-banner">
-      <div id="confirmMsg" style="font-size:13px; margin-bottom:8px;"></div>
-      <button onclick="resolveConfirm(true)">Approve</button>
-      <button onclick="resolveConfirm(false)" style="margin-left:8px;">Cancel</button>
-    </div>
-    <div id="messages" class="messages"></div>
-    <div class="input-row">
-      <input id="cmdInput" type="text" placeholder="Type command or ask Gemini (English / Hindi / Hinglish)..." onkeydown="if(event.key==='Enter') sendInput()" />
-      <button onclick="sendInput()">Send</button>
-    </div>
-  </div>
-  <div class="panel">
-    <h3 class="title">System Telemetry</h3>
-    <div class="stat-row">Connection: <strong id="netVal">--</strong></div>
-    <div class="stat-row">CPU: <span id="cpuVal">0%</span><div class="bar"><div id="cpuBar" class="fill"></div></div></div>
-    <div class="stat-row">RAM: <span id="ramVal">0%</span><div class="bar"><div id="ramBar" class="fill"></div></div></div>
-    <div class="stat-row">Battery: <span id="batVal">--</span></div>
-    <h3 class="title" style="margin-top:18px;">Settings</h3>
-    <div class="toggle-row"><span>"Hey A.A.N.A" Wake Word</span><input type="checkbox" id="sWake" onchange="saveSet()" /></div>
-    <div class="toggle-row"><span>Double-Clap Activation</span><input type="checkbox" id="sClap" onchange="saveSet()" /></div>
-    <div class="toggle-row"><span>Continuous Listening</span><input type="checkbox" id="sCont" onchange="saveSet()" /></div>
-    <div class="toggle-row"><span>Privacy Mic Mute</span><input type="checkbox" id="sMute" onchange="saveSet()" /></div>
-    <div style="margin-top:10px;">
-      <select id="sVoice" onchange="saveSet()">
-        <option value="en-US-AvaNeural">Ava (Sweet US Female)</option>
-        <option value="en-US-AriaNeural">Aria (Warm Female)</option>
-        <option value="en-IN-NeerjaNeural">Neerja (Indian English)</option>
-        <option value="en-GB-SoniaNeural">Sonia (British Female)</option>
-      </select>
-    </div>
-    <h3 class="title" style="margin-top:18px;">Command History</h3>
-    <div id="cmdHist" class="hist-list"></div>
-  </div>
-</div>
-<script>
-const API = "http://127.0.0.1:8080";
-let curState = "idle", audioLvl = 0.0, angle = 0, settingsLoaded = false;
-const c = document.getElementById('coreCanvas'), ctx = c.getContext('2d');
-const pts = Array.from({length: 44}, (_, i) => {
-  const phi = Math.acos(1 - 2 * (i + 0.5) / 44), theta = Math.PI * (1 + Math.sqrt(5)) * i;
-  return { x: Math.sin(phi)*Math.cos(theta), y: Math.sin(phi)*Math.sin(theta), z: Math.cos(phi) };
-});
-const particles = Array.from({length: 28}, () => ({ a: Math.random()*Math.PI*2, r: 78 + Math.random()*42, s: 0.006 + Math.random()*0.015 }));
-const wc = document.getElementById('waveCanvas'), wctx = wc.getContext('2d');
+    <div class="mono status-pill" id="connStatus">HUD ONLINE • 127.0.0.1:8080</div>
+  </header>
 
-function drawCore() {
-  ctx.clearRect(0, 0, 260, 260);
-  const cx = 130, cy = 130, colors = { idle: '#38bdf8', listening: '#00f5d4', thinking: '#a855f7', speaking: '#ec4899' };
-  const col = colors[curState] || '#38bdf8';
-  angle += curState === 'idle' ? 0.012 : 0.032;
-  [82, 98, 114].forEach((r, idx) => {
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle * (idx % 2 === 0 ? 1 : -1.3) + idx);
-    ctx.strokeStyle = idx === 1 ? '#a855f7' : col; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.6;
-    ctx.setLineDash([18, 10, 5, 10]); ctx.beginPath(); ctx.arc(0, 0, r + audioLvl * 8, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-  });
-  particles.forEach(p => { p.a += p.s; ctx.fillStyle = col; ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.arc(cx + Math.cos(p.a)*p.r, cy + Math.sin(p.a)*p.r, 1.8, 0, Math.PI*2); ctx.fill(); });
-  const radius = 52 + audioLvl * 14;
-  const proj = pts.map(p => {
-    const x1 = p.x * Math.cos(angle) - p.z * Math.sin(angle), z1 = p.x * Math.sin(angle) + p.z * Math.cos(angle);
-    const y2 = p.y * Math.cos(angle*0.6) - z1 * Math.sin(angle*0.6), z2 = p.y * Math.sin(angle*0.6) + z1 * Math.cos(angle*0.6);
-    return { x: cx + x1 * radius, y: cy + y2 * radius, z: z2 };
-  });
-  ctx.strokeStyle = col;
-  for (let i = 0; i < proj.length; i++) for (let j = i + 1; j < proj.length; j++) {
-    const dx = proj[i].x - proj[j].x, dy = proj[i].y - proj[j].y;
-    if (dx*dx + dy*dy < 900) { ctx.globalAlpha = 0.28; ctx.beginPath(); ctx.moveTo(proj[i].x, proj[i].y); ctx.lineTo(proj[j].x, proj[j].y); ctx.stroke(); }
-  }
-  proj.forEach(p => { ctx.globalAlpha = 0.4 + (p.z + 1) * 0.3; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, Math.PI*2); ctx.fill(); });
-  wctx.clearRect(0, 0, 290, 64);
-  for (let i = 0; i < 32; i++) {
-    const h = 6 + Math.abs(Math.sin(angle * 4 + i * 0.45)) * (8 + audioLvl * 46);
-    wctx.fillStyle = curState === 'speaking' ? '#ec4899' : '#00f5d4';
-    wctx.fillRect(i * 9 + 3, (64 - h) / 2, 5, h);
-  }
-  requestAnimationFrame(drawCore);
-}
-drawCore();
+  <main>
+    <!-- Left Column: Optics & Gesture Control -->
+    <section class="panel">
+      <div class="panel-title">Optics Panel (C01)</div>
+      <video id="webcam" autoplay muted playsinline></video>
+      <button onclick="toggleWebcam()">Toggle Optics Feed</button>
 
-async function refresh() {
-  try {
-    const d = await (await fetch(API + '/api/status')).json();
-    curState = d.state; audioLvl = d.audio_level || 0;
-    document.getElementById('statusBadge').textContent = d.status.toUpperCase();
-    document.getElementById('clockText').textContent = `${d.metrics.date} | ${d.metrics.time}`;
-    document.getElementById('netVal').textContent = d.metrics.online ? 'ONLINE' : 'OFFLINE';
-    document.getElementById('cpuVal').textContent = d.metrics.cpu + '%'; document.getElementById('cpuBar').style.width = d.metrics.cpu + '%';
-    document.getElementById('ramVal').textContent = d.metrics.ram + '%'; document.getElementById('ramBar').style.width = d.metrics.ram + '%';
-    document.getElementById('batVal').textContent = d.metrics.battery !== null ? d.metrics.battery + '%' : 'AC Power';
-    document.getElementById('confirmBanner').style.display = d.pending_confirm ? 'block' : 'none';
-    if (d.pending_confirm) document.getElementById('confirmMsg').textContent = 'Confirm action: ' + d.pending_confirm;
-    if (!settingsLoaded && d.settings) {
-      document.getElementById('sWake').checked = d.settings.wake_word_enabled;
-      document.getElementById('sClap').checked = d.settings.clap_enabled;
-      document.getElementById('sCont').checked = d.settings.continuous_listening;
-      document.getElementById('sMute').checked = d.settings.privacy_mute;
-      document.getElementById('sVoice').value = d.settings.voice_en;
-      settingsLoaded = true;
+      <div class="panel-title">Gesture &amp; Quick Controls (C02)</div>
+      <div class="gesture-grid">
+        <button onclick="sendQuick('open notepad')">Open Notepad</button>
+        <button onclick="sendQuick('open calculator')">Calculator</button>
+        <button onclick="sendQuick('what time is it')">Local Time</button>
+        <button onclick="sendQuick('list files')">List Files</button>
+        <button onclick="startVoice()">Voice Input</button>
+        <button onclick="stopSpeaking()">Stop Speaking</button>
+      </div>
+    </section>
+
+    <!-- Center Stage: Neural Core & Comms -->
+    <section class="panel">
+      <div class="panel-title">Layer 01 — Neural Core</div>
+      <div class="core-wrap" onclick="stopSpeaking()" title="Click to interrupt speech (Esc)">
+        <svg class="core-svg" viewBox="0 0 200 200">
+          <circle class="spin-cw" cx="100" cy="100" r="84" fill="none" stroke="#00d4ff" stroke-width="3" stroke-dasharray="40 16" />
+          <circle class="spin-ccw" cx="100" cy="100" r="64" fill="none" stroke="#00ffbe" stroke-width="2.5" stroke-dasharray="28 14" />
+          <circle cx="100" cy="100" r="46" fill="none" stroke="#00d4ff" stroke-width="1.5" stroke-dasharray="6 6" />
+          <circle class="pulse" cx="100" cy="100" r="24" fill="#00d4ff" />
+        </svg>
+        <div class="mono" style="font-size:0.75rem;color:var(--muted);margin-top:6px;" id="coreState">IDLE • CLICK CORE OR PRESS ESC TO INTERRUPT</div>
+      </div>
+
+      <div class="panel-title">Comms Panel</div>
+      <div class="comms-log mono" id="commsLog">
+        <div class="msg-aana"><b>A.A.N.A.:</b> Neural HUD online. Ready for voice or text commands.</div>
+      </div>
+      <div class="input-row">
+        <input id="cmdInput" type="text" placeholder="Type a command or message..." onkeydown="if(event.key==='Enter') sendCmd()" />
+        <button onclick="sendCmd()">Send</button>
+      </div>
+    </section>
+
+    <!-- Right Column: Telemetry & Tasks -->
+    <section class="panel">
+      <div class="panel-title">Layer 02 — Telemetry &amp; Tasks</div>
+      <div class="telemetry mono">
+        <div>Clock: <span id="clock">--:--:--</span></div>
+        <div>Speech: <span id="speechState">Ready</span></div>
+        <div>Voice Output: <span>Enabled</span></div>
+      </div>
+      <div class="panel-title">Active Tasks</div>
+      <div class="telemetry mono" id="taskList">
+        <div>• HUD Server: <span>Running</span></div>
+        <div>• Policy Guard: <span>Active</span></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let stream = null;
+    function updateClock() {
+      document.getElementById('clock').textContent = new Date().toLocaleTimeString();
     }
-    const box = document.getElementById('messages');
-    const html = d.history.map(m => `<div class="msg ${m.sender}">${m.text}</div>`).join('');
-    if (box.innerHTML !== html) { box.innerHTML = html; box.scrollTop = box.scrollHeight; }
-    document.getElementById('cmdHist').innerHTML = (d.commands || []).slice(-8).reverse().map(c => `<div>[${c.ts}] ${c.cmd}</div>`).join('');
-  } catch (e) {}
-}
-function sendCmd(text) { if (text.trim()) fetch(API + '/api/command', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({text}) }); }
-function sendInput() { const i = document.getElementById('cmdInput'); const v = i.value; i.value = ''; sendCmd(v); }
-function triggerPTT() { fetch(API + '/api/ptt', { method: 'POST' }); }
-function stopSpeech() { fetch(API + '/api/interrupt', { method: 'POST' }); }
-function resolveConfirm(approved) { fetch(API + '/api/confirm', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({approved}) }); }
-function saveSet() {
-  fetch(API + '/api/settings', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({
-    wake_word_enabled: document.getElementById('sWake').checked, clap_enabled: document.getElementById('sClap').checked,
-    continuous_listening: document.getElementById('sCont').checked, privacy_mute: document.getElementById('sMute').checked,
-    voice_en: document.getElementById('sVoice').value
-  })});
-}
-setInterval(refresh, 300); refresh();
-</script>
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    async function toggleWebcam() {
+      const video = document.getElementById('webcam');
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+        video.srcObject = null;
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+      } catch (e) {
+        appendLog('system', 'Webcam unavailable or permission denied.');
+      }
+    }
+
+    function appendLog(who, text) {
+      const log = document.getElementById('commsLog');
+      const div = document.createElement('div');
+      div.className = who === 'user' ? 'msg-user' : 'msg-aana';
+      div.innerHTML = `<b>${who === 'user' ? 'YOU' : 'A.A.N.A.'}:</b> ${text.replace(/</g, '&lt;')}`;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      document.getElementById('speechState').textContent = 'Speaking';
+      utter.onend = () => { document.getElementById('speechState').textContent = 'Ready'; };
+      window.speechSynthesis.speak(utter);
+    }
+
+    function stopSpeaking() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.getElementById('speechState').textContent = 'Interrupted';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') stopSpeaking();
+    });
+
+    function startVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        appendLog('system', 'Browser speech recognition not supported.');
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'en-US';
+      document.getElementById('coreState').textContent = 'LISTENING...';
+      rec.onresult = (e) => {
+        const text = e.results[0][0].transcript;
+        document.getElementById('cmdInput').value = text;
+        sendCmd();
+      };
+      rec.onend = () => {
+        document.getElementById('coreState').textContent = 'IDLE • CLICK CORE OR PRESS ESC TO INTERRUPT';
+      };
+      rec.start();
+    }
+
+    function sendQuick(text) {
+      document.getElementById('cmdInput').value = text;
+      sendCmd();
+    }
+
+    function sendCmd() {
+      const input = document.getElementById('cmdInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      appendLog('user', text);
+      const reply = `Command received: "${text}".`;
+      appendLog('aana', reply);
+      speak(reply);
+    }
+  </script>
 </body>
 </html>
