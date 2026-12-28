@@ -37,7 +37,7 @@ DEFAULT_SETTINGS = {
     "voice_en": VOICE_EN,
     "voice_hi": VOICE_HI,
     "wake_word_enabled": True,
-    "clap_enabled": False,
+    "clap_enabled": True,
     "continuous_listening": True,
     "privacy_mute": False,
     "memory_enabled": True,

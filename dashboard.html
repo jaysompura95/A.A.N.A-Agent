@@ -166,12 +166,13 @@
       <div class="panel-title">Gesture &amp; Quick Controls (C02)</div>
       <div class="gesture-grid">
         <button onclick="sendQuick('open notepad')">Open Notepad</button>
+        <button onclick="sendQuick('open youtube')">Open YouTube</button>
         <button onclick="sendQuick('open calculator')">Calculator</button>
-        <button onclick="sendQuick('what time is it')">Local Time</button>
-        <button onclick="sendQuick('list files')">List Files</button>
+        <button onclick="sendQuick('close notepad')">Close Notepad</button>
         <button onclick="startVoice()">Voice Input</button>
         <button onclick="stopSpeaking()">Stop Speaking</button>
       </div>
+      <button onclick="toggleClap()" id="clapBtn">Clap Activation: ON</button>
     </section>
 
     <!-- Center Stage: Neural Core & Comms -->
@@ -284,6 +285,19 @@
         document.getElementById('coreState').textContent = 'IDLE • CLICK CORE OR PRESS ESC TO INTERRUPT';
       };
       rec.start();
+    }
+
+    let clapEnabled = true;
+    async function toggleClap() {
+      clapEnabled = !clapEnabled;
+      document.getElementById('clapBtn').textContent = `Clap Activation: ${clapEnabled ? 'ON' : 'OFF'}`;
+      try {
+        await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ clap_enabled: clapEnabled })
+        });
+      } catch (e) {}
     }
 
     function sendQuick(text) {
