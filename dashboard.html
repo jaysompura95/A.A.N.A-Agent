@@ -291,6 +291,29 @@
       sendCmd();
     }
 
+    let lastHistoryLen = 0;
+    async function pollStatus() {
+      try {
+        const res = await fetch('/api/status');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.status) {
+          document.getElementById('coreState').textContent = `${(data.state || 'idle').toUpperCase()} • ${data.status}`;
+        }
+        if (Array.isArray(data.history) && data.history.length > lastHistoryLen) {
+          const newItems = data.history.slice(lastHistoryLen);
+          lastHistoryLen = data.history.length;
+          for (const item of newItems) {
+            if (item.role === 'aana' && item.text) {
+              appendLog('aana', item.text);
+              speak(item.text);
+            }
+          }
+        }
+      } catch (e) {}
+    }
+    setInterval(pollStatus, 800);
+
     async function sendCmd() {
       const input = document.getElementById('cmdInput');
       const text = input.value.trim();
