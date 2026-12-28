@@ -255,19 +255,21 @@
       window.speechSynthesis.speak(utter);
     }
 
-    function stopSpeaking() {
+    async function stopSpeaking() {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       document.getElementById('speechState').textContent = 'Interrupted';
+      try { await fetch('/api/interrupt', { method: 'POST' }); } catch (e) {}
     }
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') stopSpeaking();
     });
 
-    function startVoice() {
+    async function startVoice() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
-        appendLog('system', 'Browser speech recognition not supported.');
+        try { await fetch('/api/ptt', { method: 'POST' }); } catch (e) {}
+        appendLog('aana', 'Triggered desktop Push-to-Talk microphone.');
         return;
       }
       const rec = new SR();
@@ -289,15 +291,22 @@
       sendCmd();
     }
 
-    function sendCmd() {
+    async function sendCmd() {
       const input = document.getElementById('cmdInput');
       const text = input.value.trim();
       if (!text) return;
       input.value = '';
       appendLog('user', text);
-      const reply = `Command received: "${text}".`;
-      appendLog('aana', reply);
-      speak(reply);
+      try {
+        await fetch('/api/command', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        appendLog('aana', `Executing on PC: "${text}"`);
+      } catch (e) {
+        appendLog('aana', 'Backend offline. Run "py aana.py" first.');
+      }
     }
   </script>
 </body>
