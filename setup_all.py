@@ -1238,11 +1238,3 @@ if res.returncode == 0:
     print("\nALL DONE! Ab:")
     print("1. AANA chalane ke liye: py aana.py")
     print("2. GitHub par dalne ke liye: push_github.bat par double-click karo!")
-'''
-
----
-
-### Step 2: Run Karo (1 Command)
-CMD mein (`C:\Users\hp\Desktop\A.A.N.A>`) bas yeh chalao:
-```bash
-py setup_all.py

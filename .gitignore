@@ -2,5 +2,9 @@ venv/
 __pycache__/
 *.pyc
 *.mp3
+.env
+aana_memory.json
+aana_settings.json
 aana_screenshot.png
+aana.backup.py
 model/
